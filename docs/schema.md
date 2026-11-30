@@ -60,6 +60,19 @@ An isolated optional value in the existing `WP_POSTMETA` table; missing values d
 
 The sequence duration is fixed15000ms, not separately stored. Selected IDs are logical references, not new physical FKs; deleted or invalid media is rejected/ignored with visible configured-content errors. No cascade deletion is added. Existing core attachment rows and uploads hold generated videos; a successful upload does not write this option or automatically publish the video. The user must save the selection with normal product Update. No recording bytes, provider keys or external URLs are stored in product metadata.
 
+## Product `_ppg_weight` (0.5.0)
+
+An isolated optional value in the existing `WP_POSTMETA` table; missing values default to disabled and to an empty grid. Only `PPG_Weight` writes it, on its own marked, nonce/capability-checked product Update. No activation or bulk migration.
+
+| Field | Default | Validation / meaning |
+|---|---|---|
+| enabled | 0 | integer0/1; the grid is visible only when this is 1 |
+| corner | empty | plain text, maximum80 characters; the top-left cell |
+| columns | [] | ordered plain-text column headings, maximum12, each maximum40 characters; a blank heading is dropped with its own cell in every row |
+| rows | [] | ordered rows, maximum20; each row is a plain-text label (maximum40 characters) plus cells aligned to the kept columns |
+
+Weights are entered explicitly by the shop owner. The plugin never derives, calculates or fetches a weight from WooCommerce's native weight fields, from variations or from page-builder content, and it never writes to authored Brizy content, compiled markup or shared metadata. The grid renders only for a published, non-password-protected product, and only when the toggle is on and at least one column and one row exist. Rows are padded to the column count with empty strings, so a value can never drift under the wrong heading.
+
 ## Wan job options (0.4.0)
 
 No new SQL tables or indexes. WordPress serializes arrays in existing `WP_OPTIONS.option_value`; these are **not JSON columns**. Job options are non-autoloaded. The core unique `option_name` index is used for atomic lock creation; there are no new physical FKs or cascade deletes.
@@ -129,4 +142,4 @@ Table prefix is installation-defined. These are existing core tables, not new ta
 
 ## Retention
 
-Deactivate and uninstall retain `ppg_settings`, `_ppg_config`, `_ppg_slides`, `_ppg_setup` and associated setup media. No shared media, product content, WooCommerce gallery metadata, Brizy content, compiled HTML, or quote records are deleted or modified. No reset/delete endpoint exists. Removing retained data manually requires a separate explicit operator decision.
+Deactivate and uninstall retain `ppg_settings`, `_ppg_config`, `_ppg_slides`, `_ppg_setup`, `_ppg_weight` and associated setup media. No shared media, product content, WooCommerce gallery metadata, Brizy content, compiled HTML, or quote records are deleted or modified. No reset/delete endpoint exists. Removing retained data manually requires a separate explicit operator decision.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Per-product weight grid, 2026-11-26
+- Added an isolated per-product weight grid that renders in the gallery copy column beneath the quote button.
+- Values are entered in the product editor's Portare Gallery tab and stored in `_ppg_weight`; the grid is visible only when toggled on and both a column and a row exist.
+- Column headings can be seeded from the product's own WooCommerce option sets; every cell value is plain text.
+- The grid fits the existing text column without widening the gallery and stays usable down to 320px.
+- Saved through a normal product Update with its own product-scoped nonce; no Brizy content, compiled markup or shared metadata was changed.
+
 ## 0.4.0 — Wan integration candidate, 2026-11-03
 - Replaced the MiniMax-only prototype with a Wan member-CLI adapter and explicit first/last-frame controls.
 - Added preview plus explicit Use this video, per-render paid/image-transfer consent and resume rather than automatic resubmission.

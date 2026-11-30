@@ -29,3 +29,13 @@ All three actions require an authenticated user with `edit_post` on the product 
 - Quote button delegates to `PQB::button()` / `.pqb-open[data-pqb-product]`. Product options/modal/AJAX submission stay owned by Portare Quote Builder.
 
 No public mutation endpoints. Authenticated generated-video upload uses the bounded admin-AJAX endpoint described below. Product editing uses WooCommerce's normal Update submission with a product-specific nonce. Appearance settings use WordPress options.php / Settings API.
+
+## Weight grid
+
+- `[portare_weight_grid]`: render the weight grid for the current product context.
+- `[portare_weight_grid product_id="10440"]`: render the grid for an explicit published, non-password-protected product.
+- `PPG_Weight::config($id)`, `PPG_Weight::render($id)`: normalized grid config and escaped table HTML. `render()` returns an empty string when the product is not public, the toggle is off, or there is no column or no row.
+- The grid renders inside the gallery copy column beneath the quote button, and is also available as a shortcode for manual placement elsewhere.
+- Column headings can be seeded in the product editor from the product's own WooCommerce option sets; this only pre-fills text inputs and stores no option data.
+- The grid stores plain text only. It never derives a weight from WooCommerce's native weight fields, from variations or from page-builder content, and it never writes to authored Brizy content or compiled markup.
+- No public mutation endpoint: the grid is saved by a normal product Update with its own product-scoped nonce action `ppg_weight_save_{product_id}`.

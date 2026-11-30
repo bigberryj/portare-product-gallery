@@ -74,7 +74,7 @@ def main():
   p=private_write('snapshot-'+stamp+'.json',json.dumps(obj,indent=2).encode());print('Protected snapshot:',p)
  elif o.action=='deploy-plugin':
   if not o.approve:raise RuntimeError('Explicit --approve required')
-  archive=ROOT/'releases/portare-product-gallery-0.4.0.tar.gz'
+  archive=ROOT/'releases/portare-product-gallery-0.5.0.tar.gz'
   data=archive.read_bytes();digest=hashlib.sha256(data).hexdigest();tmp='/tmp/ppg-wan-candidate.tar.gz'
   remote('cat > '+tmp,data)
   got=remote('sha256sum '+tmp).decode()

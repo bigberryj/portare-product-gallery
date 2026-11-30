@@ -1,5 +1,8 @@
 # Architecture
 
+## Per-product weight grid (0.5.0)
+`PPG_Weight` isolates weight-grid metadata normalization, product editor controls and render markup in its own class, meta key (`_ppg_weight`) and product-scoped nonce action. The main renderer inserts the grid inside the copy column beneath the quote button, and the grid is also available as a shortcode for manual placement. Weights are entered explicitly by the shop owner; the plugin never derives them from WooCommerce's native weight fields, from variations or from page-builder content, and it never writes to authored Brizy content, compiled markup or shared metadata. The grid is visible only when the product-editor toggle is on and both a column and a row exist. A root-scoped stylesheet, outranking the setup area's phone grid rows, provides phone ordering without changing that sibling's layout.
+
 ## Product Setup media (0.2.0)
 `PPG_Setup` isolates setup metadata normalization, product editor controls, render markup and authenticated generated-video upload. It uses existing WordPress attachment/media APIs; public product pictures/videos are intentionally public assets, not private customer records. New setup assets are independent of `gallery.js` selection and autoplay. The main renderer inserts setup media inside the copy column before the quote button. Root-scoped styles provide phone grid ordering.
 

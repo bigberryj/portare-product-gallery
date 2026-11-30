@@ -97,7 +97,7 @@ class PPG {
     public static function register_assets() {
         wp_register_style('ppg-gallery',plugins_url('assets/gallery.css',PPG_PLUGIN_FILE),array(),PPG_VERSION);
         wp_register_script('ppg-gallery',plugins_url('assets/gallery.js',PPG_PLUGIN_FILE),array(),PPG_VERSION,true);
-        // Shortcodes and Brizy modules may render after wp_head. Keep this
+        // Shortcode/brizy modules may render after wp_head. Keep this
         // small, root-scoped stylesheet available before content on all pages.
         wp_enqueue_style('ppg-gallery');
         if (is_product() && self::should_auto(get_queried_object_id())) {
@@ -129,16 +129,21 @@ class PPG {
             $slides[]=$row;
         }
         self::register_assets(); wp_enqueue_style('ppg-gallery'); wp_enqueue_script('ppg-gallery');
+        // The weight grid belongs to the copy column, under the quote button.
+        // PPG_Weight enqueues its own stylesheet when it renders.
+        $weight_html = class_exists('PPG_Weight') ? PPG_Weight::render($id) : '';
+        $weight_flag = $weight_html !== '' ? ' data-ppg-weight="1"' : '';
         $style='';
         $vars=array('copy_width'=>array('copy-width','%'),'gap'=>array('gap','px'),'radius'=>array('radius','px'),'thumb_radius'=>array('thumb-radius','px'),'thumb_gap'=>array('thumb-gap','px'),'title_size'=>array('title-size','px'),'text_size'=>array('text-size','px'),'line_height'=>array('line-height',''),'text_color'=>array('text-color',''),'title_color'=>array('title-color',''),'accent'=>array('accent',''),'duration'=>array('duration','ms'),'ratio'=>array('ratio',''));
         foreach($vars as $key=>$var) { $style.='--ppg-'.$var[0].':'.$settings[$key].$var[1].';'; }
         $style.='--ppg-font:'.self::fonts()[$settings['font']].';';
         $first=$slides[0]??null;
         ob_start(); ?>
-<section class="ppg" data-ppg data-product-id="<?php echo esc_attr($id); ?>" data-text-side="<?php echo esc_attr($config['text_side']); ?>" data-autoplay="<?php echo esc_attr($config['autoplay']); ?>" data-interval="<?php echo esc_attr($config['interval']*1000); ?>" data-transition="<?php echo esc_attr($settings['transition']); ?>" data-duration="<?php echo esc_attr($settings['duration']); ?>" data-load-effect="<?php echo esc_attr($settings['load_effect']); ?>" data-text-fade="<?php echo esc_attr($settings['text_fade']); ?>" style="<?php echo esc_attr($style); ?>">
+<section class="ppg" data-ppg data-product-id="<?php echo esc_attr($id); ?>"<?php echo $weight_flag; ?> data-text-side="<?php echo esc_attr($config['text_side']); ?>" data-autoplay="<?php echo esc_attr($config['autoplay']); ?>" data-interval="<?php echo esc_attr($config['interval']*1000); ?>" data-transition="<?php echo esc_attr($settings['transition']); ?>" data-duration="<?php echo esc_attr($settings['duration']); ?>" data-load-effect="<?php echo esc_attr($settings['load_effect']); ?>" data-text-fade="<?php echo esc_attr($settings['text_fade']); ?>" style="<?php echo esc_attr($style); ?>">
  <div class="ppg-copy"><h2 class="ppg-title"><?php echo esc_html($product->get_name()); ?></h2><div class="ppg-description"><?php echo $first ? $first['description'] : $description; ?></div>
  <?php if (class_exists('PPG_Setup')) { echo PPG_Setup::render($id); } ?>
- <?php if($config['quote_enabled']) { ?><div class="ppg-quote" data-align="<?php echo esc_attr($config['quote_align']); ?>"><?php echo self::quote_html($id); ?></div><?php } ?></div>
+ <?php if($config['quote_enabled']) { ?><div class="ppg-quote" data-align="<?php echo esc_attr($config['quote_align']); ?>"><?php echo self::quote_html($id); ?></div><?php } ?>
+ <?php echo $weight_html; ?></div>
  <div class="ppg-media"><div class="ppg-stage"><?php if($first) { ?><img class="ppg-main-image" src="<?php echo esc_url($first['src']); ?>" srcset="<?php echo esc_attr($first['srcset']); ?>" sizes="<?php echo esc_attr($first['sizes']); ?>" width="<?php echo esc_attr($first['width']); ?>" height="<?php echo esc_attr($first['height']); ?>" alt="<?php echo esc_attr($first['alt']); ?>" style="object-position:<?php echo esc_attr($first['x'].'% '.$first['y'].'%'); ?>;transform:scale(<?php echo esc_attr($first['zoom']/100); ?>)"><?php } else { ?><p>No product images available.</p><?php } ?>
  <?php if(count($slides)>1 && $config['main_arrows']) { ?><button type="button" class="ppg-nav ppg-nav-left ppg-prev" aria-label="Previous image"><?php echo self::icon('left'); ?></button><button type="button" class="ppg-nav ppg-nav-right ppg-next" aria-label="Next image"><?php echo self::icon('right'); ?></button><?php } ?>
  <?php if(count($slides)>1 && $config['autoplay']) { ?><button type="button" class="ppg-nav ppg-play" aria-label="Pause slideshow" aria-pressed="true"><?php echo self::icon('pause').self::icon('play'); ?></button><?php } ?></div>
