@@ -4,7 +4,9 @@
   margin-top: 24px;
   max-width: 100%;
   color: inherit;
-  font-size: calc(var(--ppg-text-size, 14px) - 2px);
+  /* Headings are set smaller than the body copy so a column heading fits
+     inside a narrow gallery column without being split mid-word. */
+  font-size: calc(var(--ppg-text-size, 14px) - 3px);
   line-height: 1.35;
 }
 .ppg-weight__scroll {
@@ -24,6 +26,9 @@
 }
 .ppg-weight__table {
   width: 100%;
+  /* Below this the headings cannot breathe; the scroll box scrolls instead of
+     the column being widened or the words being split. */
+  min-width: 300px;
   border-collapse: collapse;
   table-layout: fixed;
   font: inherit;
@@ -31,11 +36,14 @@
 .ppg-weight__table th,
 .ppg-weight__table td {
   border: 1px solid rgba(22, 53, 75, 0.22);
-  padding: 5px 7px;
+  padding: 4px 6px;
   text-align: left;
   vertical-align: top;
   font-weight: 400;
-  overflow-wrap: anywhere;
+  /* Keep a heading on one line when it fits and break between words. A word
+     is only split as a last resort, never to satisfy a narrow column. */
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .ppg-weight__table thead th {
   font-weight: 600;
@@ -45,7 +53,7 @@
   font-weight: 600;
 }
 .ppg-weight__label-col {
-  width: 26%;
+  width: 20%;
 }
 /* On phones the copy column dissolves, so the grid takes its own row.
    These rules outrank the setup area's row numbers, which reserve row 5

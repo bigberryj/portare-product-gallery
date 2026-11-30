@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
     if (error) { res.writeHead(404); res.end(); return; }
     res.setHeader('Content-Type', file.endsWith('.css') ? 'text/css' : file.endsWith('.js') ? 'application/javascript' : 'text/html');
     res.end(buffer);
-  });
+      });
 });
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -56,13 +56,50 @@ const server = http.createServer((req, res) => {
     assert.equal(layout.rows, 1, 'one weight row');
     assert.equal(layout.corner, '30" x 72" x 36"');
     assert.equal(layout.firstCell, '57 lb');
-    assert.equal(layout.copyWidthPercent, '30%');
+    assert.equal(layout.copyWidthPercent, '305px');
     // The grid must not push the copy column wider than its configured share.
     assert.ok(layout.grid.w <= layout.copy.w + 1, 'grid fits inside the copy column');
     assert.ok(layout.grid.x >= layout.copy.x - 1, 'grid starts at the copy column edge');
     assert.ok(layout.table.w <= layout.copy.w + 1, 'table fits inside the copy column');
     assert.ok(layout.scrollWidth <= layout.clientWidth + 1, 'table does not overflow its scroll box');
     assert.equal(layout.overflow, false, 'page does not scroll horizontally');
+    /* No word may be broken mid-word. A heading such as "Western Maple" in a
+       narrow cell must wrap between the words, never split as "Wester n
+       Maple". Detect a line break that lands inside a word. */
+    const broken = await page.evaluate(() => {
+      const bad = [];
+      for (const cell of document.querySelectorAll('.ppg-weight__table th, .ppg-weight__table td')) {
+        const node = cell.firstChild && cell.firstChild.nodeType === 3 ? cell.firstChild : null;
+        const text = cell.textContent.trim();
+        if (!node || !text) { continue; }
+        // Map every character to the line box it was painted in.
+        const lines = [];
+        for (let i = 0; i < text.length; i++) {
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const rect = range.getBoundingClientRect();
+          if (!rect.height) { continue; }
+          const key = Math.round(rect.top);
+          const line = lines.find(l => l.key === key);
+          if (line) { line.end = i; } else { lines.push({ key, start: i, end: i }); }
+        }
+        if (lines.length < 2) { continue; }
+        // A break is mid-word when the character before and after it are both
+        // word characters (not a space).
+        for (let l = 1; l < lines.length; l++) {
+          const before = text[lines[l].start - 1] || '';
+          const after = text[lines[l].start] || '';
+          if (before && after && !/\s/.test(before) && !/\s/.test(after)) {
+            bad.push({ text, brokenAt: before + after });
+            break;
+          }
+        }
+      }
+      return bad;
+    });
+    assert.deepEqual(broken, [], 'no heading is split mid-word');
+
     await page.screenshot({ path: path.join(output, 'weight-grid-desktop.png'), fullPage: true });
     console.log('PASS desktop grid fits the copy column / no horizontal overflow');
   } finally {

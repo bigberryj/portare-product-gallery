@@ -7,7 +7,8 @@ hashes), deploy-plugin (requires --approve). No live site target is accepted.
 """
 import argparse, base64, datetime, hashlib, io, json, os, pathlib, subprocess, tarfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CLI = pathlib.Path.home()/'.npm/_npx/79fa66f96c8fdacf/node_modules/@railway/cli/bin/railway'
+CLI=pathlib.Path.home()/'.railway/bin/railway'
+if not CLI.exists():CLI=pathlib.Path.home()/'.npm/_npx/79fa66f96c8fdacf/node_modules/@railway/cli/bin/railway'
 PROJECT='66d5f189-f54a-4c5e-b07a-3c551d4fa44a'
 ENV='1ce1855c-2ecd-424b-8069-6dc846604d62'
 SERVICE='liveedge-web'
