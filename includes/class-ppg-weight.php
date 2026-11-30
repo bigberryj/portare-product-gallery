@@ -210,23 +210,58 @@ class PPG_Weight {
 <?php
     }
 
-    /** Product attribute option names, offered as column-heading suggestions. */
+    /**
+     * Product attribute option names, offered as column-heading suggestions.
+     *
+     * WooCommerce's own `get_options()` returns term IDs for a taxonomy
+     * attribute, so the names are resolved from the product's terms while
+     * keeping the product's own option order. Custom (non-taxonomy)
+     * attributes already carry their option names.
+     */
     public static function option_labels($id) {
         $labels = array();
         $product = function_exists('wc_get_product') ? wc_get_product($id) : false;
         if (!$product || !is_callable(array($product, 'get_attributes'))) { return $labels; }
         foreach ($product->get_attributes() as $key => $attribute) {
-            if (!is_object($attribute) || !is_callable(array($attribute, 'get_options'))) { continue; }
+            if (!is_object($attribute)) { continue; }
+            $name = is_callable(array($attribute, 'get_name')) ? $attribute->get_name() : (string) $key;
+            $taxonomy = is_callable(array($attribute, 'get_taxonomy')) ? $attribute->get_taxonomy() : '';
+            $is_taxonomy = is_callable(array($attribute, 'is_taxonomy')) ? (bool) $attribute->is_taxonomy() : (bool) $taxonomy;
+            $raw = is_callable(array($attribute, 'get_options')) ? (array) $attribute->get_options() : array();
+
             $options = array();
-            foreach ((array) $attribute->get_options() as $option) {
-                if (is_object($option) && is_callable(array($option, 'get_name'))) {
-                    $options[] = (string) $option->get_name();
-                } elseif (is_string($option) && $option !== '') {
-                    $options[] = $option;
+            if ($is_taxonomy && function_exists('wc_get_product_terms')) {
+                $terms = wc_get_product_terms($id, $taxonomy ? $taxonomy : $name, array('fields' => 'all'));
+                $by_id = array();
+                if (is_array($terms)) {
+                    foreach ($terms as $term) {
+                        if (is_object($term) && isset($term->term_id) && isset($term->name)) {
+                            $by_id[(int) $term->term_id] = (string) $term->name;
+                        }
+                    }
+                }
+                // Keep the product's own option order; fall back to the term
+                // list when a product carries options WooCommerce cannot map.
+                foreach ($raw as $option) {
+                    if (is_numeric($option) && isset($by_id[(int) $option])) {
+                        $options[] = $by_id[(int) $option];
+                    }
+                }
+                if (!$options) {
+                    foreach ($by_id as $term_name) { $options[] = $term_name; }
+                }
+            } else {
+                foreach ($raw as $option) {
+                    if (is_object($option) && is_callable(array($option, 'get_name'))) {
+                        $options[] = (string) $option->get_name();
+                    } elseif (is_string($option) && $option !== '') {
+                        $options[] = $option;
+                    }
                 }
             }
             if (!$options) { continue; }
-            $labels[function_exists('wc_attribute_label') ? wc_attribute_label($key) : (string) $key] = $options;
+            $label = function_exists('wc_attribute_label') ? wc_attribute_label($key) : (string) $key;
+            $labels[$label] = $options;
         }
         return $labels;
     }

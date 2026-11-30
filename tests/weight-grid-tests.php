@@ -33,9 +33,18 @@ function weight_reset_state() {
     $_POST = array();
 }
 
-/** Register a fake product attribute made of term-like option objects. */
+/** Register a fake taxonomy attribute: WooCommerce exposes term IDs here. */
 function weight_attribute($name, $options) {
     $GLOBALS['attributes'][$name] = $options;
+    $GLOBALS['terms'][$name] = array();
+    foreach ($options as $index => $option) {
+        $GLOBALS['terms'][$name][100 + $index] = $option;
+    }
+}
+
+/** Register a fake custom (non-taxonomy) attribute: options carry names. */
+function weight_custom_attribute($name, $options) {
+    $GLOBALS['attributes'][$name] = array('custom' => true, 'options' => $options);
 }
 
 /* ----------------------------------------------------------- WP doubles */
@@ -72,15 +81,29 @@ function get_queried_object_id() { return $GLOBALS['queried'] ?? 10440; }
 function is_product() { return $GLOBALS['is_product'] ?? false; }
 function wc_attribute_label($key) { return ucwords(str_replace(array('pa_', '-', '_'), array('', ' ', ' '), (string) $key)); }
 
-/** Minimal product double exposing attributes as term-like option objects. */
+/**
+ * Minimal product double mirroring WooCommerce: a taxonomy attribute exposes
+ * term IDs through get_options(), a custom attribute exposes option names.
+ */
 class Weight_Term {
-    private $name;
-    public function __construct($name) { $this->name = $name; }
-    public function get_name() { return $this->name; }
+    public $term_id;
+    public $name;
+    public function __construct($id, $name) { $this->term_id = $id; $this->name = $name; }
 }
 class Weight_Attribute {
+    private $key;
     private $options;
-    public function __construct($options) { $this->options = $options; }
+    private $taxonomy;
+    private $is_taxonomy;
+    public function __construct($key, $options, $taxonomy = true) {
+        $this->key = $key;
+        $this->options = $options;
+        $this->taxonomy = $taxonomy;
+        $this->is_taxonomy = $taxonomy;
+    }
+    public function get_name() { return $this->key; }
+    public function get_taxonomy() { return $this->key; }
+    public function is_taxonomy() { return $this->is_taxonomy; }
     public function get_options() { return $this->options; }
 }
 class Weight_Product {
@@ -88,15 +111,26 @@ class Weight_Product {
     public function get_name() { return 'Kings Table'; }
     public function get_attributes() {
         $out = array();
-        foreach ($GLOBALS['attributes'] as $name => $options) {
-            $terms = array();
-            foreach ($options as $option) { $terms[] = new Weight_Term($option); }
-            $out[$name] = new Weight_Attribute($terms);
+        foreach ($GLOBALS['attributes'] as $name => $spec) {
+            if (is_array($spec) && isset($spec['custom'])) {
+                $out[$name] = new Weight_Attribute($name, $spec['options'], false);
+            } else {
+                $ids = array();
+                foreach (array_keys($GLOBALS['terms'][$name]) as $id) { $ids[] = $id; }
+                $out[$name] = new Weight_Attribute($name, $ids, true);
+            }
         }
         return $out;
     }
 }
 function wc_get_product($id) { return $id === 10440 ? new Weight_Product() : false; }
+function wc_get_product_terms($product_id, $taxonomy, $args = array()) {
+    $terms = array();
+    foreach ($GLOBALS['terms'][$taxonomy] ?? array() as $id => $name) {
+        $terms[] = new Weight_Term($id, $name);
+    }
+    return $terms;
+}
 
 /* ----------------------------------------------------------- the class */
 
@@ -338,6 +372,7 @@ test(!in_array('style:ppg-weight-grid', $GLOBALS['enqueued'], true), 'no stylesh
 weight_reset_state();
 $GLOBALS['meta'][10440]['_ppg_weight'] = $grid;
 weight_attribute('pa_portare-wood-options', array('Ash', 'Maple', 'Walnut'));
+weight_custom_attribute('Custom Finish', array('Natural', 'Ebony'));
 ob_start();
 PPG_Weight::panel(10440);
 $panel = ob_get_clean();
@@ -353,12 +388,35 @@ test(strpos($panel, 'ppg-weight-admin__add-row') !== false, 'panel can add a row
 test(strpos($panel, 'ppg-weight-admin__remove-column') !== false, 'panel can remove a column');
 test(strpos($panel, 'ppg-weight-admin__remove-row') !== false, 'panel can remove a row');
 test(strpos($panel, 'Ash') !== false, 'panel offers product option names');
+test(strpos($panel, 'ppg-weight-admin__option-group') !== false, 'panel offers the product option sets');
 test(strpos($panel, '<script type="application/json" class="ppg-weight-admin__data">') !== false, 'panel ships its data as JSON');
 preg_match('/class="ppg-weight-admin__data">(.*?)<\/script>/s', $panel, $match);
 $data = json_decode($match[1], true);
 test(is_array($data) && isset($data['options']), 'panel data carries the option groups');
 test(isset($data['options']['Portare Wood Options']), 'option group is keyed by its label');
 test(in_array('Ash', $data['options']['Portare Wood Options'], true), 'option group maps to its names');
+
+/* WooCommerce exposes a taxonomy attribute as term IDs, not term objects, so
+   the names must be resolved from the product's terms. */
+weight_reset_state();
+weight_attribute('pa_portare-wood-options', array('Ash', 'Maple', 'Walnut'));
+$groups = PPG_Weight::option_labels(10440);
+test(isset($groups['Portare Wood Options']), 'taxonomy attribute is resolved to a labelled group');
+test($groups['Portare Wood Options'] === array('Ash', 'Maple', 'Walnut'), 'taxonomy term IDs resolve to their names in product order');
+
+/* A custom (non-taxonomy) attribute already carries its option names. */
+weight_reset_state();
+weight_custom_attribute('Custom Finish', array('Natural', 'Ebony'));
+$groups = PPG_Weight::option_labels(10440);
+test(isset($groups['Custom Finish']), 'custom attribute is offered');
+test($groups['Custom Finish'] === array('Natural', 'Ebony'), 'custom attribute keeps its option names');
+
+/* A product with no attributes offers nothing and does not break. */
+weight_reset_state();
+test(PPG_Weight::option_labels(10440) === array(), 'no attributes yields no option groups');
+weight_reset_state();
+test(PPG_Weight::option_labels(0) === array(), 'an invalid id yields no option groups');
+test(PPG_Weight::option_labels('bad') === array(), 'a malformed id yields no option groups');
 
 /* The panel must not render an empty submit button or an unsafe attribute. */
 test(strpos($panel, 'type="submit"') === false, 'panel has no submit button');
