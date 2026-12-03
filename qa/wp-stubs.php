@@ -2,7 +2,7 @@
 /* Minimal WP/WC doubles. KSES tests check the allowlist, not WP's implementation. */
 define('ABSPATH', __DIR__.'/');
 define('PPG_PLUGIN_FILE',dirname(__DIR__).'/portare-product-gallery.php');
-define('PPG_VERSION','0.5.1');
+define('PPG_VERSION','0.5.2');
 function reset_state() { $GLOBALS['attachment_image_calls']=array(); $GLOBALS['meta']=array(); $GLOBALS['options']=array(); $GLOBALS['hooks']=array(); $GLOBALS['removed']=array(); $GLOBALS['enqueued']=array(); $GLOBALS['types']=array(10440=>'product'); $GLOBALS['statuses']=array(10440=>'publish'); $GLOBALS['password']=false; $GLOBALS['cap']=true; $GLOBALS['revision']=false; $GLOBALS['autosave']=false; $GLOBALS['queried']=10440; $GLOBALS['is_product']=true; $_POST=array(); }
 reset_state();
 function get_post_meta($id,$key,$single=true){return $GLOBALS['meta'][$id][$key]??'';}
@@ -49,7 +49,7 @@ function selected($a,$b,$echo=true){$s=$a==$b?'selected="selected"':'';if($echo)
 function wp_nonce_field($action,$name){echo '<input name="'.esc_attr($name).'">';}
 class WC_Product {
  public function get_id(){return 10440;}
- public function get_image_id(){return 11;}
+ public function get_image_id(){return !empty($GLOBALS['featured_as_string'])?'11':11;}
  public function get_gallery_image_ids(){return array(12,13,14,15,16);}
  public function get_description(){return 'Full product description';}
  public function get_name(){return '<script>alert(1)</script>Kings Table';}

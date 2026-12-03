@@ -55,10 +55,31 @@ foreach(array('true',array(1),'garbage') as $bad){test(PPG::sanitize_config(arra
 reset_state();$GLOBALS['meta'][10440]['_ppg_config']=array('main_arrows'=>0,'thumb_arrows'=>0);$html=PPG::render(10440);test(strpos($html,'ppg-prev')===false && strpos($html,'ppg-strip-prev')===false,'both arrow sets disabled');test(strpos($html,'ppg-toolbar')===false,'no bottom toolbar');test(strpos($html,'ppg-play')===false,'autoplay off emits no play icon');
 $GLOBALS['meta'][10440]['_ppg_config']=array('main_arrows'=>1,'thumb_arrows'=>0,'autoplay'=>1);$html=PPG::render(10440);test(strpos($html,'ppg-prev')!==false && strpos($html,'ppg-strip-prev')===false,'main arrows independent');test(strpos($html,'ppg-icon-pause')!==false,'autoplay has discreet pause SVG');
 $GLOBALS['meta'][10440]['_ppg_config']=array('main_arrows'=>0,'thumb_arrows'=>1);$html=PPG::render(10440);test(strpos($html,'ppg-prev')===false && strpos($html,'ppg-strip-prev')!==false,'strip arrows independent');
-foreach(array(array(240,276,true),array(1600,1000,false),array(1000,1000,false)) as $case){
- $GLOBALS['image_dimensions'][11]=array($case[0],$case[1]);
- $portrait_html=PPG::render(10440);
- test((strpos($portrait_html,'data-ppg-portrait="1"')!==false)===$case[2],'server marks only portrait main images');
+foreach(array(null,'bad','CONTAIN',array('contain'),1) as $bad){
+ $r=PPG::sanitize_slides(array(array('id'=>11,'fit'=>$bad)));
+ test($r[0]['fit']==='cover','absent/invalid/structured fit defaults to cover');
 }
-unset($GLOBALS['image_dimensions']);
+foreach(array(array(240,276),array(1600,1000),array(1000,1000)) as $dimensions){
+ $GLOBALS['image_dimensions'][11]=$dimensions;
+ foreach(array('cover','contain') as $fit){
+  $GLOBALS['meta'][10440]['_ppg_slides']=array(array('id'=>11,'fit'=>$fit,'x'=>17,'y'=>81,'zoom'=>160));
+  $h=PPG::render(10440);
+  test((strpos($h,'data-ppg-fit="contain"')!==false)===($fit==='contain'),'server fit is explicit regardless of orientation');
+  $r=PPG::slide_rows(new WC_Product());
+  test($r[0]['fit']===$fit && $r[0]['zoom']===160.0,'featured fit and saved zoom retained');
+ }
+}
+$GLOBALS['post']=(object)array('ID'=>10440,'post_type'=>'product');
+ob_start();PPG_Admin::panel();$fit_panel=ob_get_clean();
+test(strpos($fit_panel,'name="ppg_slides[0][fit]"')!==false,'featured image has per-image control');
+test(strpos($fit_panel,'value="contain" selected="selected"')!==false,'saved fit renders selected');
+test(strpos($fit_panel,'ppg_slides[__INDEX__][fit]')!==false,'new-image template includes fit control');
+$_POST=$valid;$_POST['ppg_slides']=array(array('id'=>11,'fit'=>'contain','x'=>17,'y'=>81,'zoom'=>160),array('id'=>12,'fit'=>'cover'));PPG_Admin::save(10440);
+test($GLOBALS['meta'][10440]['_ppg_slides'][0]['fit']==='contain','authorized save persists fit');
+test($GLOBALS['meta'][10440]['_ppg_slides'][1]['fit']==='cover','fit belongs to image row');
+$GLOBALS['featured_as_string']=true;
+$r=PPG::slide_rows(new WC_Product());
+test($r[0]['fit']==='contain' && $r[0]['x']===17.0 && $r[0]['zoom']===160.0,'WooCommerce string featured ID retains explicit fit and framing');
+test(strpos(PPG::render(10440),'data-ppg-fit="contain"')!==false,'string featured ID renders contain initially');
+unset($GLOBALS['featured_as_string'],$GLOBALS['image_dimensions']);
 echo "PASS: $count assertions\n";

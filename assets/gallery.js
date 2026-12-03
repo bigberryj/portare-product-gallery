@@ -57,11 +57,10 @@
     }
     function stop() { playing = false; updatePlay(); clearTimer(); }
     function frame(img, slide) {
-      // Portrait main images fit the unchanged stage; other framing stays intact.
-      const width = Number(slide.width) || img.naturalWidth;
-      const height = Number(slide.height) || img.naturalHeight;
-      if (width > 0 && height > width) img.setAttribute('data-ppg-portrait', '1');
-      else img.removeAttribute('data-ppg-portrait');
+      // Fit is deliberate per image, never inferred from portrait orientation.
+      img.removeAttribute('data-ppg-portrait'); // Clear the former automatic marker.
+      if (slide.fit === 'contain') img.setAttribute('data-ppg-fit', 'contain');
+      else img.removeAttribute('data-ppg-fit');
       img.style.setProperty('--ppg-x', number(slide.x, 50, 0, 100) + '%');
       img.style.setProperty('--ppg-y', number(slide.y, 50, 0, 100) + '%');
       // PHP stores zoom as a percentage (100–200); multiplier fixtures also work.

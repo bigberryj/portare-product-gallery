@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 — Explicit per-image display, 2026-12-03
+- Replaced automatic portrait fitting with per-image Fill frame / crop (legacy default) and Fit whole image.
+- Added an allowlisted fit field to existing image rows, including featured and newly added images; choices stay attached during reorder/save/reload.
+- Contain centers the full image while retaining saved focal point/zoom; thumbnails and frame geometry remain unchanged.
+- Existing images return to legacy cover framing without bulk metadata writes. Chair Dolly alone receives the approved explicit contain exception.
+- Added reversible guarded Dolly migration, metadata documentation, unit/editor/frontend regression checks.
+
 ## 0.5.1 — Portrait-only fit, 2026-12-03
 - Fit portrait main images in full inside the unchanged frame; center them and bypass crop/zoom only for portraits.
 - Preserve landscape/square cover framing, thumbnail styling, gallery geometry and saved settings.

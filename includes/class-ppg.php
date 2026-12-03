@@ -71,7 +71,7 @@ class PPG {
             $id=self::id($row['id']??null);
             if (!$id || isset($seen[$id]) || !wp_attachment_is_image($id)) { continue; }
             $seen[$id]=true;
-            $out[]=array('id'=>$id,'description'=>self::rich($row['description']??''),'x'=>self::number($row['x']??null,50,0,100),'y'=>self::number($row['y']??null,50,0,100),'zoom'=>self::number($row['zoom']??null,100,100,200));
+            $out[]=array('id'=>$id,'description'=>self::rich($row['description']??''),'x'=>self::number($row['x']??null,50,0,100),'y'=>self::number($row['y']??null,50,0,100),'zoom'=>self::number($row['zoom']??null,100,100,200),'fit'=>self::choice($row['fit']??null,array('cover','contain'),'cover'));
         }
         return $out;
     }
@@ -83,11 +83,12 @@ class PPG {
     }
     public static function slide_rows($product) {
         $rows=self::sanitize_slides(get_post_meta($product->get_id(),'_ppg_slides',true));
+        $featured_id=self::id($product->get_image_id());
         if ($rows) {
             // Featured product image is always the initial slide, regardless of row order.
-            $featured=self::sanitize_slides(array(array('id'=>$product->get_image_id())));
+            $featured=self::sanitize_slides(array(array('id'=>$featured_id)));
             foreach ($rows as $row) {
-                if ($row['id'] === $product->get_image_id()) { $featured=array($row); break; }
+                if ($row['id'] === $featured_id) { $featured=array($row); break; }
             }
             return self::sanitize_slides(array_merge($featured,$rows));
         }
@@ -125,7 +126,7 @@ class PPG {
             $row['sizes']=wp_get_attachment_image_sizes($row['id'],'full')?:'';
             $alt=get_post_meta($row['id'],'_wp_attachment_image_alt',true);
             $row['alt']=is_string($alt)?$alt:'';
-            if ($row['id']===$product->get_image_id() || trim($row['description'])==='') { $row['description']=$description; }
+            if ($row['id']===self::id($product->get_image_id()) || trim($row['description'])==='') { $row['description']=$description; }
             $slides[]=$row;
         }
         self::register_assets(); wp_enqueue_style('ppg-gallery'); wp_enqueue_script('ppg-gallery');
@@ -144,7 +145,7 @@ class PPG {
  <?php if (class_exists('PPG_Setup')) { echo PPG_Setup::render($id); } ?>
  <?php if($config['quote_enabled']) { ?><div class="ppg-quote" data-align="<?php echo esc_attr($config['quote_align']); ?>"><?php echo self::quote_html($id); ?></div><?php } ?>
  <?php echo $weight_html; ?></div>
- <div class="ppg-media"><div class="ppg-stage"><?php if($first) { ?><img class="ppg-main-image"<?php if ($first['width'] > 0 && $first['height'] > $first['width']) { echo ' data-ppg-portrait="1"'; } ?> src="<?php echo esc_url($first['src']); ?>" srcset="<?php echo esc_attr($first['srcset']); ?>" sizes="<?php echo esc_attr($first['sizes']); ?>" width="<?php echo esc_attr($first['width']); ?>" height="<?php echo esc_attr($first['height']); ?>" alt="<?php echo esc_attr($first['alt']); ?>" style="object-position:<?php echo esc_attr($first['x'].'% '.$first['y'].'%'); ?>;transform:scale(<?php echo esc_attr($first['zoom']/100); ?>)"><?php } else { ?><p>No product images available.</p><?php } ?>
+ <div class="ppg-media"><div class="ppg-stage"><?php if($first) { ?><img class="ppg-main-image"<?php if ($first['fit'] === 'contain') { echo ' data-ppg-fit="contain"'; } ?> src="<?php echo esc_url($first['src']); ?>" srcset="<?php echo esc_attr($first['srcset']); ?>" sizes="<?php echo esc_attr($first['sizes']); ?>" width="<?php echo esc_attr($first['width']); ?>" height="<?php echo esc_attr($first['height']); ?>" alt="<?php echo esc_attr($first['alt']); ?>" style="object-position:<?php echo esc_attr($first['x'].'% '.$first['y'].'%'); ?>;transform:scale(<?php echo esc_attr($first['zoom']/100); ?>)"><?php } else { ?><p>No product images available.</p><?php } ?>
  <?php if(count($slides)>1 && $config['main_arrows']) { ?><button type="button" class="ppg-nav ppg-nav-left ppg-prev" aria-label="Previous image"><?php echo self::icon('left'); ?></button><button type="button" class="ppg-nav ppg-nav-right ppg-next" aria-label="Next image"><?php echo self::icon('right'); ?></button><?php } ?>
  <?php if(count($slides)>1 && $config['autoplay']) { ?><button type="button" class="ppg-nav ppg-play" aria-label="Pause slideshow" aria-pressed="true"><?php echo self::icon('pause').self::icon('play'); ?></button><?php } ?></div>
  <div class="ppg-thumbnail-nav"><div class="ppg-thumbnails" aria-label="Product images"><?php foreach($slides as $index=>$slide) { ?><button type="button" class="ppg-thumb" data-index="<?php echo esc_attr($index); ?>" aria-pressed="<?php echo $index===0?'true':'false'; ?>" aria-label="<?php echo esc_attr('View image '.($index+1)); ?>"><?php echo wp_get_attachment_image($slide['id'],'medium_large',false,array('alt'=>$slide['alt'],'loading'=>'lazy','decoding'=>'async','sizes'=>'(max-width: 767px) 25vw, 20vw')); ?></button><?php } ?></div>

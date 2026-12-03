@@ -30,25 +30,27 @@ function setup(html = markup(), reduced = false) {
     close: () => dom.window.close()
   };
 }
-test('portrait classification applies initially and switches without changing saved framing', async () => {
-  const html = markup().replaceAll('"zoom":1.5', '"zoom":150,"width":240,"height":276');
-  const e = setup(html);
-  try {
-    assert.equal(e.root.querySelector('.ppg-main-image').dataset.ppgPortrait, '1');
-    e.click(1); await e.resolve();
-    assert.equal(e.root.querySelector('.ppg-main-image').dataset.ppgPortrait, '1');
-    assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-zoom'), '1.5');
-    const node=e.root.querySelector('.ppg-data'), data=JSON.parse(node.textContent);
-    for (const dimensions of [[1600,1000],[1000,1000]]) {
+test('explicit fit is retained on initial and replacement images; cover is the legacy default', async () => {
+  for (const fit of [undefined, 'cover', 'contain', 'bad', ['contain']]) {
+    const html=markup().replaceAll('"zoom":1.5', '"zoom":150,"width":240,"height":276'+(fit===undefined?'':',"fit":'+JSON.stringify(fit)));
+    const e=setup(html);
+    try {
+      const expected=fit==='contain'?'contain':undefined;
+      assert.equal(e.root.querySelector('.ppg-main-image').dataset.ppgFit,expected);
+      e.click(1);await e.resolve();
+      assert.equal(e.root.querySelector('.ppg-main-image').dataset.ppgFit,expected);
+      assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-zoom'),'1.5');
+      const node=e.root.querySelector('.ppg-data'),data=JSON.parse(node.textContent);
       e.w.PortareProductGallery.destroy(e.root);
-      data.slides[1].width=dimensions[0]; data.slides[1].height=dimensions[1];
-      node.textContent=JSON.stringify(data); e.w.PortareProductGallery.init(e.root);
-      assert.equal(e.root.querySelector('.ppg-main-image').hasAttribute('data-ppg-portrait'), false);
-      assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-x'), '20%');
-      assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-y'), '80%');
-      assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-zoom'), '1.5');
-    }
-  } finally {e.close();}
+      data.slides[1].fit='cover';node.textContent=JSON.stringify(data);
+      e.root.querySelector('.ppg-main-image').setAttribute('data-ppg-portrait','1');
+      e.w.PortareProductGallery.init(e.root);
+      assert.equal(e.root.querySelector('.ppg-main-image').hasAttribute('data-ppg-fit'),false);
+      assert.equal(e.root.querySelector('.ppg-main-image').hasAttribute('data-ppg-portrait'),false);
+      assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-x'),'20%');
+      assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-y'),'80%');
+    }finally{e.close();}
+  }
 });
 function checked(name, fn) { test(name, async () => { const env = setup(); try { await fn(env); } finally { env.close(); } }); }
 checked('initializes accessible controls and maintains focal frame', e => {

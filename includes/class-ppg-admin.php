@@ -47,11 +47,15 @@ class PPG_Admin {
     }
     public static function row($index,$row,$featured) {
         $prefix='ppg_slides['.$index.']';
+        $featured=PPG::id($featured);
         echo '<li class="ppg-admin-row" data-id="'.esc_attr($row['id']).'"><div class="ppg-row-heading"><span class="ppg-drag" tabindex="0" aria-label="Drag image to reorder">↕</span><span class="ppg-preview">';
         if($row['id']) { echo wp_get_attachment_image($row['id'],'thumbnail'); }
         echo '</span><span class="ppg-image-label">Image #'.esc_html($row['id']).'</span> <button type="button" class="button ppg-up">Up</button> <button type="button" class="button ppg-down">Down</button> <button type="button" class="button ppg-remove">Remove</button></div><input class="ppg-image-id" type="hidden" name="'.esc_attr($prefix.'[id]').'" value="'.esc_attr($row['id']).'">';
         echo '<label>Image description (rich paragraphs)</label><textarea class="ppg-rich" id="ppg_description_'.esc_attr($index).'" name="'.esc_attr($prefix.'[description]').'" rows="6">'.esc_textarea($row['description']).'</textarea>';
         if ($row['id'] && $row['id']===$featured) { echo '<p class="description">Featured image: the product description takes precedence over this field.</p>'; }
+        echo '<label class="ppg-framing">Image display ';
+        self::select($prefix.'[fit]',$row['fit']??'cover',array('cover'=>'Fill frame / crop','contain'=>'Fit whole image'));
+        echo '</label><p class="description">Fill frame uses the focus and zoom below. Fit whole image centers the entire image without cropping; focus and zoom are retained for switching back.</p>';
         foreach(array('x'=>array('Horizontal focus (%)',0,100),'y'=>array('Vertical focus (%)',0,100),'zoom'=>array('Zoom (%)',100,200)) as $key=>$spec) {
             echo '<label class="ppg-framing">'.esc_html($spec[0]).' <input type="number" min="'.esc_attr($spec[1]).'" max="'.esc_attr($spec[2]).'" name="'.esc_attr($prefix.'['.$key.']').'" value="'.esc_attr($row[$key]).'"></label>';
         }

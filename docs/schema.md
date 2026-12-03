@@ -1,4 +1,4 @@
-# Storage schema — Portare Product Gallery 0.4.0 candidate
+# Storage schema — Portare Product Gallery 0.5.2
 
 The 0.1.3 admin shortcode helper is derived from the current product ID and stores no data.
 
@@ -32,9 +32,11 @@ Ordered list, up to 100 rows, normalized and deduplicated by positive image atta
 
 ```php
 [
-  ['id' => 123, 'description' => '<p>Rich paragraph</p>', 'x' => 50, 'y' => 50, 'zoom' => 100],
+  ['id' => 123, 'description' => '<p>Rich paragraph</p>', 'x' => 50, 'y' => 50, 'zoom' => 100, 'fit' => 'cover'],
 ]
 ```
+
+`fit` is strictly `cover` (Fill frame / crop, the legacy default) or `contain` (Fit whole image). Missing/invalid values normalize to cover on read; no activation or bulk data rewrite occurs. Fit belongs to the product's image row, including the featured image, not to the shared attachment. Contain centers the entire image and visually bypasses focus/zoom without deleting their saved values. New and reordered rows retain their own fit. See `migrations/0.5.2-image-fit.php` for the explicit forward/reverse staging-only Dolly exception. No core table columns, indexes, FKs or cascade behavior change.
 
 `x/y` clamp to 0..100 percent; zoom clamps to 100..200 percent. Description allows paragraphs, headings h2/h3/h4, emphasis, lists, blockquotes, span without attributes, and links with href/title. No arbitrary CSS, scripts, images, iframes, or event attributes. WordPress KSES validates allowed link protocols.
 
