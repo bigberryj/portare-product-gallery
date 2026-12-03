@@ -44,6 +44,9 @@ On supported Brizy product templates, automatic mode enhances the existing two-c
 
 Detection is deliberately conservative: exactly one eligible row, two columns, dynamic title/content and a single image-only media column. Unsupported layouts remain unchanged and receive a visible placement notice; place a shortcode manually in that case. Brizy editor mode is not enhanced. Standard WooCommerce templates use scoped hooks instead.
 
+## Main image framing
+Portrait images (height greater than width) are centered and fitted in full inside the existing gallery frame, without cropping or applying zoom. The frame dimensions and background stay unchanged. Landscape and square images retain the existing cover crop, focal point and zoom. Thumbnail styling is unchanged. This applies to initial rendering and slide changes; saved image settings are retained.
+
 ## Filmstrip image quality
 Filmstrip images use the uncropped WordPress medium-large image family with responsive source selection instead of tiny square thumbnails. Lazy loading and asynchronous decoding keep downloads efficient; the visible filmstrip size and cover crop are unchanged. Existing generated image sizes are reused; no thumbnail regeneration is required.
 

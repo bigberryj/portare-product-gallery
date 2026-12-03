@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — Portrait-only fit, 2026-12-03
+- Fit portrait main images in full inside the unchanged frame; center them and bypass crop/zoom only for portraits.
+- Preserve landscape/square cover framing, thumbnail styling, gallery geometry and saved settings.
+- Mark initial images server-side and replacements per slide, retaining portrait fit during crossfades.
+- No database, product content or Brizy template changes.
+
 ## 0.5.0 — Per-product weight grid, 2026-11-26
 - Added an isolated per-product weight grid that renders in the gallery copy column beneath the quote button.
 - Values are entered in the product editor's Portare Gallery tab and stored in `_ppg_weight`; the grid is visible only when toggled on and both a column and a row exist.

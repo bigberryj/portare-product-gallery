@@ -55,4 +55,10 @@ foreach(array('true',array(1),'garbage') as $bad){test(PPG::sanitize_config(arra
 reset_state();$GLOBALS['meta'][10440]['_ppg_config']=array('main_arrows'=>0,'thumb_arrows'=>0);$html=PPG::render(10440);test(strpos($html,'ppg-prev')===false && strpos($html,'ppg-strip-prev')===false,'both arrow sets disabled');test(strpos($html,'ppg-toolbar')===false,'no bottom toolbar');test(strpos($html,'ppg-play')===false,'autoplay off emits no play icon');
 $GLOBALS['meta'][10440]['_ppg_config']=array('main_arrows'=>1,'thumb_arrows'=>0,'autoplay'=>1);$html=PPG::render(10440);test(strpos($html,'ppg-prev')!==false && strpos($html,'ppg-strip-prev')===false,'main arrows independent');test(strpos($html,'ppg-icon-pause')!==false,'autoplay has discreet pause SVG');
 $GLOBALS['meta'][10440]['_ppg_config']=array('main_arrows'=>0,'thumb_arrows'=>1);$html=PPG::render(10440);test(strpos($html,'ppg-prev')===false && strpos($html,'ppg-strip-prev')!==false,'strip arrows independent');
+foreach(array(array(240,276,true),array(1600,1000,false),array(1000,1000,false)) as $case){
+ $GLOBALS['image_dimensions'][11]=array($case[0],$case[1]);
+ $portrait_html=PPG::render(10440);
+ test((strpos($portrait_html,'data-ppg-portrait="1"')!==false)===$case[2],'server marks only portrait main images');
+}
+unset($GLOBALS['image_dimensions']);
 echo "PASS: $count assertions\n";
