@@ -1,4 +1,6 @@
-# Storage schema — Portare Product Gallery 0.5.2
+# Storage schema — Portare Product Gallery 0.5.3
+
+0.5.3 is rendering-only: the existing `fit=contain` choice enables a decorative blurred backdrop. No stored fields, table columns, indexes, relationships, cascade behavior or seed data change; no migration is needed.
 
 The 0.1.3 admin shortcode helper is derived from the current product ID and stores no data.
 

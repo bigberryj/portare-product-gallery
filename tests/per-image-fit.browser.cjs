@@ -32,9 +32,9 @@ const pages=[['/product/the-portable-folding-kings-table/#diningsquare',4],['/pr
      const result=await page.evaluate(({g,i,width})=>{
       const r=document.querySelectorAll('.ppg')[g],img=r.querySelector('.ppg-main-image'),s=getComputedStyle(img),b=r.querySelector('.ppg-stage').getBoundingClientRect();
       const slide=JSON.parse(r.querySelector('.ppg-data').textContent).slides[i];
-      return {key:width+'-'+r.dataset.productId+'-'+i,id:r.dataset.productId,image:slide.id,width,fit:s.objectFit,position:s.objectPosition,transform:s.transform,stage:[b.width,b.height],thumbs:Array.from(r.querySelectorAll('.ppg-thumb')).map(t=>{const b=t.getBoundingClientRect();return [b.width,b.height,getComputedStyle(t.querySelector('img')).objectFit];}),overflow:document.documentElement.scrollWidth>innerWidth};
+      return {key:width+'-'+r.dataset.productId+'-'+i,id:r.dataset.productId,image:slide.id,configuredFit:slide.fit,width,fit:s.objectFit,position:s.objectPosition,transform:s.transform,stage:[b.width,b.height],thumbs:Array.from(r.querySelectorAll('.ppg-thumb')).map(t=>{const b=t.getBoundingClientRect();return [b.width,b.height,getComputedStyle(t.querySelector('img')).objectFit];}),overflow:document.documentElement.scrollWidth>innerWidth};
      },{g,i,width});
-     if(mode==='installed')assert.equal(result.fit,result.id==='15600'&&result.image===15625?'contain':'cover',result.key);
+     if(mode==='installed')assert.equal(result.fit,result.configuredFit==='contain'?'contain':'cover',result.key);
      assert.equal(result.overflow,false,result.key+' no overflow');rows.push(result);
      fs.writeFileSync(path.join(output,'measurements.json'),JSON.stringify(rows,null,2));
     }
@@ -56,13 +56,14 @@ const pages=[['/product/the-portable-folding-kings-table/#diningsquare',4],['/pr
    assert.equal(rows.length,before.length);
    const byKey=new Map(before.map(r=>[r.key,r]));
    for(const row of rows){const prior=byKey.get(row.key);assert.ok(prior);assert.deepEqual(row.stage,prior.stage,row.key+' stage');assert.deepEqual(row.thumbs,prior.thumbs,row.key+' thumbs');
-    if(row.id!=='15600'){for(const k of ['fit','position','transform'])assert.equal(row[k],prior[k],row.key+' original '+k);}
+    if(row.id!=='15600'||process.env.PPG_COMPARE==='current'){for(const k of ['fit','position','transform'])assert.equal(row[k],prior[k],row.key+' original '+k);}
     else {assert.equal(row.fit,'contain');assert.equal(row.position,'50% 50%');assert.equal(row.transform,'none');}
    }
    assert.deepEqual(errors,JSON.parse(fs.readFileSync(path.join(process.env.PPG_BASELINE,'errors.json'))),'exact error baseline');
    const nojs=await browser.newPage({javaScriptEnabled:false});
    await nojs.goto(origin+'/product/theportarechair/',{waitUntil:'networkidle'});
-   assert.equal(await nojs.locator('.ppg-main-image[data-ppg-fit="contain"]').count(),1);
+   const configured=await nojs.locator('.ppg-data').evaluateAll(nodes=>nodes.filter(n=>JSON.parse(n.textContent).slides[0]?.fit==='contain').length);
+   assert.equal(await nojs.locator('.ppg-main-image[data-ppg-fit="contain"]').count(),configured);
    assert.equal(await nojs.locator('.ppg').nth(1).locator('.ppg-main-image').evaluate(i=>getComputedStyle(i).objectFit),'contain');await nojs.close();
   }
   console.log('PASS '+mode+': '+rows.length+' real slide/viewport cases, '+Object.keys(expected).length+' gallery/viewport groups');

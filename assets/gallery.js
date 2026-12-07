@@ -69,6 +69,39 @@
       img.style.removeProperty('object-position');
       img.style.removeProperty('transform');
     }
+    function slideLayer(img, slide) {
+      // Preserve optimizer <picture>/<source> wrappers and their selected format.
+      const content = img.parentElement && img.parentElement.tagName === 'PICTURE' ? img.parentElement : img;
+      let layer = content.parentElement;
+      if (!layer || !layer.classList.contains('ppg-slide')) {
+        layer = document.createElement('div');
+        layer.className = 'ppg-slide';
+        if (content.parentNode) content.parentNode.insertBefore(layer, content);
+        layer.appendChild(content);
+      }
+      const mediaRoot = node => node.parentElement && node.parentElement.tagName === 'PICTURE' ? node.parentElement : node;
+      const backdrops = Array.from(layer.querySelectorAll('.ppg-fit-backdrop'));
+      if (slide.fit === 'contain') {
+        let backdrop = backdrops.shift(), background;
+        if (backdrop) background = mediaRoot(backdrop);
+        else {
+          background = content.cloneNode(true);
+          backdrop = background.tagName === 'IMG' ? background : background.querySelector('img');
+        }
+        backdrop.className = 'ppg-fit-backdrop';
+        ['id', 'style', 'data-ppg-fit', 'data-ppg-portrait', 'title', 'tabindex'].forEach(name => backdrop.removeAttribute(name));
+        backdrop.alt = '';
+        backdrop.setAttribute('aria-hidden', 'true');
+        backdrop.setAttribute('role', 'presentation');
+        backdrop.setAttribute('draggable', 'false');
+        backdrop.setAttribute('fetchpriority', 'low');
+        if (background !== backdrop) { background.removeAttribute('id'); background.setAttribute('aria-hidden', 'true'); }
+        layer.insertBefore(background, content);
+      }
+      backdrops.forEach(node => mediaRoot(node).remove());
+      return layer;
+    }
+    let layer;
     function preload(slide) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -148,15 +181,17 @@
         frame(replacement, slide);
         replacement.width = number(slide.width, replacement.naturalWidth, 1, 30000);
         replacement.height = number(slide.height, replacement.naturalHeight || 1, 1, 30000);
-        const old = image;
+        const replacementLayer = slideLayer(replacement, slide);
+        const old = image, oldLayer = layer;
         old.classList.replace('ppg-main-image', 'ppg-outgoing-image');
         old.setAttribute('aria-hidden', 'true');
-        outgoing.add(old);
-        stage.appendChild(replacement);
+        outgoing.add(oldLayer);
+        stage.appendChild(replacementLayer);
         image = replacement;
-        const removeOld = () => { old.remove(); outgoing.delete(old); };
+        layer = replacementLayer;
+        const removeOld = () => { oldLayer.remove(); outgoing.delete(oldLayer); };
         if (transition === 'none') removeOld();
-        else animate(image, transition === 'slide' ? [{ opacity: 0, translate: '18px 0' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0 }, { opacity: 1 }], removeOld);
+        else animate(layer, transition === 'slide' ? [{ opacity: 0, translate: '18px 0' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0 }, { opacity: 1 }], removeOld);
         // Only this server-sanitized local JSON field is allowed into the HTML sink.
         description.innerHTML = typeof slide.description === 'string' && slide.description.trim() ? slide.description : (typeof data.defaultDescription === 'string' ? data.defaultDescription : '');
         if (root.dataset.textFade !== '0') animate(description, [{ opacity: 0 }, { opacity: 1 }]);
@@ -220,6 +255,7 @@
     }
     instances.set(root, { destroy });
     frame(image, slides[index]);
+    layer = slideLayer(image, slides[index]);
     root.classList.add('ppg-initialized');
     updatePlay(); mark(); updateStripArrows(); schedule();
   }

@@ -52,6 +52,64 @@ test('explicit fit is retained on initial and replacement images; cover is the l
     }finally{e.close();}
   }
 });
+test('contain pairs a decorative same-source backdrop with a sharp main image only', async () => {
+  const e=setup(markup().replaceAll('"zoom":1.5','"zoom":1.5,"fit":"contain"'));
+  try {
+    const verify=()=>{
+      const img=e.root.querySelector('.ppg-main-image'),layer=img.closest('.ppg-slide');
+      assert.ok(layer);assert.equal(layer.querySelectorAll('.ppg-fit-backdrop').length,1);
+      const bg=layer.querySelector('.ppg-fit-backdrop');
+      assert.equal(bg.src,img.src);assert.equal(bg.srcset,img.srcset);assert.equal(bg.sizes,img.sizes);
+      assert.equal(bg.alt,'');assert.equal(bg.getAttribute('aria-hidden'),'true');
+      assert.equal(bg.getAttribute('role'),'presentation');assert.equal(bg.hasAttribute('style'),false);
+      assert.notEqual(img,bg);assert.equal(img.getAttribute('aria-hidden'),null);
+    };
+    verify();e.click(1);await e.resolve();verify();
+    assert.equal(e.root.querySelectorAll('.ppg-slide').length,1);
+    e.w.PortareProductGallery.destroy(e.root);e.w.PortareProductGallery.init(e.root);verify();
+    assert.equal(e.root.querySelectorAll('.ppg-fit-backdrop').length,1);
+    const old=e.root.querySelector('.ppg-slide');e.click(2);e.loads.at(-1).onerror();await Promise.resolve();
+    assert.equal(e.root.querySelector('.ppg-slide'),old);assert.equal(e.root.querySelector('.ppg-error').hidden,false);
+    const n=e.root.querySelector('.ppg-data'),d=JSON.parse(n.textContent);d.slides[1].fit='cover';
+    e.w.PortareProductGallery.destroy(e.root);n.textContent=JSON.stringify(d);e.w.PortareProductGallery.init(e.root);
+    assert.equal(e.root.querySelectorAll('.ppg-fit-backdrop').length,0);
+  }finally{e.close();}
+});
+test('optimizer picture/source wrappers are preserved and server backdrops are reused', () => {
+  const picture=src=>`<picture><source srcset="${src}.webp" type="image/webp"><img class="ppg-main-image" src="${src}.jpg"></picture>`;
+  const main=picture('https://example.test/0');
+  const bg=main.replace('ppg-main-image','ppg-fit-backdrop');
+  const html=markup().replace('<img class="ppg-main-image" src="https://example.test/0.jpg">','<div class="ppg-slide">'+bg+main+'</div>').replaceAll('"zoom":1.5','"zoom":1.5,"fit":"contain"');
+  const e=setup(html);
+  try {
+    assert.equal(e.root.querySelectorAll('.ppg-slide').length,1);
+    assert.equal(e.root.querySelectorAll('.ppg-fit-backdrop').length,1);
+    const image=e.root.querySelector('.ppg-main-image'),backdrop=e.root.querySelector('.ppg-fit-backdrop');
+    assert.equal(image.parentElement.tagName,'PICTURE');assert.equal(image.parentElement.parentElement.className,'ppg-slide');
+    assert.equal(backdrop.parentElement.tagName,'PICTURE');
+    assert.equal(image.parentElement.querySelector('source').srcset,backdrop.parentElement.querySelector('source').srcset);
+    e.w.PortareProductGallery.destroy(e.root);e.w.PortareProductGallery.init(e.root);
+    assert.equal(e.root.querySelector('.ppg-fit-backdrop'),backdrop);
+    const n=e.root.querySelector('.ppg-data'),d=JSON.parse(n.textContent);d.slides[0].fit='cover';
+    e.w.PortareProductGallery.destroy(e.root);n.textContent=JSON.stringify(d);e.w.PortareProductGallery.init(e.root);
+    assert.equal(e.root.querySelectorAll('.ppg-fit-backdrop').length,0);
+    assert.equal(e.root.querySelectorAll('picture').length,1);
+  }finally{e.close();}
+});
+test('crossfade animates the whole sharp/backdrop pair and clears outgoing pairs', async () => {
+  const e=setup(markup().replaceAll('"zoom":1.5','"zoom":1.5,"fit":"contain"').replace('data-duration="0"','data-duration="200"'));
+  try {
+    const animations=[];e.w.HTMLElement.prototype.animate=function(){let finish;const finished=new Promise(r=>{finish=r;});animations.push({element:this,finish});return {finished,cancel:finish};};
+    e.click(1);await e.resolve();
+    assert.equal(e.root.querySelectorAll('.ppg-slide').length,2);
+    assert.equal(e.root.querySelectorAll('.ppg-fit-backdrop').length,2);
+    assert.ok(animations[0].element.classList.contains('ppg-slide'));
+    assert.ok(animations[0].element.contains(e.root.querySelector('.ppg-main-image')));
+    animations.forEach(a=>a.finish());await Promise.resolve();await Promise.resolve();await Promise.resolve();
+    assert.equal(e.root.querySelectorAll('.ppg-slide').length,1);
+    assert.equal(e.root.querySelectorAll('.ppg-fit-backdrop').length,1);
+  }finally{e.close();}
+});
 function checked(name, fn) { test(name, async () => { const env = setup(); try { await fn(env); } finally { env.close(); } }); }
 checked('initializes accessible controls and maintains focal frame', e => {
   assert.ok(e.root.classList.contains('ppg-initialized'));
@@ -149,7 +207,7 @@ test('PHP percentage zoom and explicit text-fade-off are respected', async () =>
     assert.equal(e.root.querySelector('img').style.getPropertyValue('--ppg-zoom'), '1.5');
     e.click(1); await e.resolve();
     assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-zoom'), '1.5');
-    assert.equal(seen.length, 1); assert.equal(seen[0].element.className, 'ppg-main-image');
+    assert.equal(seen.length, 1); assert.equal(seen[0].element.className, 'ppg-slide');
   } finally { e.close(); }
 });
 test('fade/slide/none transition policies and description fade', async () => {

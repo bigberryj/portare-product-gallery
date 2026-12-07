@@ -3,7 +3,7 @@ Contributors: bigberryj
 Requires at least: 6.5
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 0.5.2
+Stable tag: 0.5.3
 License: MIT
 
 Price-free WooCommerce galleries with per-image descriptions, responsive layouts and existing Portare Quote Builder modal integration.
@@ -12,6 +12,8 @@ Price-free WooCommerce galleries with per-image descriptions, responsive layouts
 Upload and activate the plugin. Edit a product's Portare Gallery tab or place [portare_product_gallery product_id="10440"]. Global appearance is under Settings -> Portare Gallery.
 
 == Changelog ==
+= 0.5.3 =
+Fit whole image now fills unused space with an enlarged, blurred copy behind the sharp original. No change to crop-mode images, thumbnails or source files.
 = 0.5.2 =
 Per-image Image display: Fill frame / crop (default) or Fit whole image. Restores existing portrait crops and zoom; optional contain keeps the full image visible.
 = 0.5.1 =

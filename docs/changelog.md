@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3 — Blurred fit backdrop, 2026-12-07
+- Fit whole image now fills unused frame space with an enlarged, blurred duplicate behind the unchanged sharp foreground.
+- Initial PHP output includes the decorative backdrop for no-JS/first paint; replacement slides group sharp image and backdrop for coherent transitions.
+- Backdrops are hidden from assistive technology, non-interactive and clipped by the existing rounded frame. Cover/crop mode and thumbnails remain unchanged.
+- No media processing, stored-data/schema changes, provider calls or new settings.
+
 ## 0.5.2 — Explicit per-image display, 2026-12-03
 - Replaced automatic portrait fitting with per-image Fill frame / crop (legacy default) and Fit whole image.
 - Added an allowlisted fit field to existing image rows, including featured and newly added images; choices stay attached during reorder/save/reload.

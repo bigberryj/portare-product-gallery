@@ -65,6 +65,9 @@ foreach(array(array(240,276),array(1600,1000),array(1000,1000)) as $dimensions){
   $GLOBALS['meta'][10440]['_ppg_slides']=array(array('id'=>11,'fit'=>$fit,'x'=>17,'y'=>81,'zoom'=>160));
   $h=PPG::render(10440);
   test((strpos($h,'data-ppg-fit="contain"')!==false)===($fit==='contain'),'server fit is explicit regardless of orientation');
+  test(substr_count($h,'class="ppg-fit-backdrop"')===($fit==='contain'?1:0),'server backdrop only for explicit contain');
+  test(strpos($h,'class="ppg-slide"')!==false,'server image and backdrop share a slide layer');
+  if($fit==='contain'){test(strpos($h,'alt="" aria-hidden="true" role="presentation"')!==false,'server backdrop is decorative without JavaScript');}
   $r=PPG::slide_rows(new WC_Product());
   test($r[0]['fit']===$fit && $r[0]['zoom']===160.0,'featured fit and saved zoom retained');
  }
