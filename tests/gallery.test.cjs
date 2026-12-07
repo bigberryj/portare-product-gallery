@@ -75,6 +75,19 @@ test('contain pairs a decorative same-source backdrop with a sharp main image on
     assert.equal(e.root.querySelectorAll('.ppg-fit-backdrop').length,0);
   }finally{e.close();}
 });
+test('fit backgrounds are explicit, default to blur, and never affect cover mode', async () => {
+  for(const fit of ['cover','contain'])for(const background of [undefined,'blur','white','black','bad',['white']]){
+    const html=markup().replaceAll('"zoom":1.5','"zoom":1.5,"fit":'+JSON.stringify(fit)+(background===undefined?'':',"fit_background":'+JSON.stringify(background)));
+    const e=setup(html);
+    try{
+      const value=['white','black'].includes(background)?background:'blur';
+      const verify=()=>{const layer=e.root.querySelector('.ppg-main-image').closest('.ppg-slide');assert.equal(layer.dataset.ppgBackground,fit==='contain'?value:undefined);assert.equal(layer.querySelectorAll('.ppg-fit-backdrop').length,fit==='contain'&&value==='blur'?1:0);};
+      verify();e.click(1);await e.resolve();verify();
+      e.w.PortareProductGallery.destroy(e.root);e.w.PortareProductGallery.init(e.root);verify();
+      assert.equal(e.root.querySelector('.ppg-main-image').style.getPropertyValue('--ppg-zoom'),'1.5');
+    }finally{e.close();}
+  }
+});
 test('optimizer picture/source wrappers are preserved and server backdrops are reused', () => {
   const picture=src=>`<picture><source srcset="${src}.webp" type="image/webp"><img class="ppg-main-image" src="${src}.jpg"></picture>`;
   const main=picture('https://example.test/0');

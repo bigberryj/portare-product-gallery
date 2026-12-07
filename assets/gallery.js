@@ -81,7 +81,10 @@
       }
       const mediaRoot = node => node.parentElement && node.parentElement.tagName === 'PICTURE' ? node.parentElement : node;
       const backdrops = Array.from(layer.querySelectorAll('.ppg-fit-backdrop'));
-      if (slide.fit === 'contain') {
+      const backgroundStyle = ['white', 'black'].includes(slide.fit_background) ? slide.fit_background : 'blur';
+      if (slide.fit === 'contain') layer.dataset.ppgBackground = backgroundStyle;
+      else layer.removeAttribute('data-ppg-background');
+      if (slide.fit === 'contain' && backgroundStyle === 'blur') {
         let backdrop = backdrops.shift(), background;
         if (backdrop) background = mediaRoot(backdrop);
         else {

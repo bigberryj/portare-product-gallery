@@ -44,11 +44,17 @@
         if (window.wp && wp.editor) wp.editor.remove(this.id);
       });
     }
+    function syncFitBackground($row) {
+      // Hide, never disable: retain the choice when switching back to crop.
+      $row.find('.ppg-fit-background').prop('hidden', $row.find('select[name$="[fit]"]').val() !== 'contain');
+    }
+    $panel.on('change', 'select[name$="[fit]"]', function () { syncFitBackground($(this).closest('.ppg-admin-row')); });
     function refresh() {
       $list.children().each(function (index) {
         $(this).find('[name]').each(function () {
           this.name = this.name.replace(/ppg_slides\[[^\]]+\]/, 'ppg_slides[' + index + ']');
         });
+        syncFitBackground($(this));
         $(this).find('.ppg-up').prop('disabled', index === 0);
         $(this).find('.ppg-down').prop('disabled', index === $list.children().length - 1);
       });

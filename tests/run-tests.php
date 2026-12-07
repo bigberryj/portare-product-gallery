@@ -85,4 +85,20 @@ $r=PPG::slide_rows(new WC_Product());
 test($r[0]['fit']==='contain' && $r[0]['x']===17.0 && $r[0]['zoom']===160.0,'WooCommerce string featured ID retains explicit fit and framing');
 test(strpos(PPG::render(10440),'data-ppg-fit="contain"')!==false,'string featured ID renders contain initially');
 unset($GLOBALS['featured_as_string'],$GLOBALS['image_dimensions']);
+foreach(array(null,'bad','WHITE',array('white'),1,'#fff','white" onclick="bad') as $bad){
+ $r=PPG::sanitize_slides(array(array('id'=>11,'fit_background'=>$bad)));
+ test($r[0]['fit_background']==='blur','background rejects invalid/structured/free-form colors');
+}
+foreach(array('cover','contain') as $fit){foreach(array('blur','white','black') as $bg){
+ $GLOBALS['meta'][10440]['_ppg_slides']=array(array('id'=>11,'fit'=>$fit,'fit_background'=>$bg));
+ $h=PPG::render(10440);
+ test(substr_count($h,'class="ppg-fit-backdrop"')===($fit==='contain'&&$bg==='blur'?1:0),'only blurred contain has decorative image');
+ test((strpos($h,'data-ppg-background="'.$bg.'"')!==false)===($fit==='contain'),'server background only on fit layer');
+}}
+ob_start();PPG_Admin::panel();$bg_panel=ob_get_clean();
+test(strpos($bg_panel,'ppg_slides[0][fit_background]')!==false,'featured background control');
+test(strpos($bg_panel,'ppg_slides[__INDEX__][fit_background]')!==false,'new image background control');
+$_POST=$valid;$_POST['ppg_slides']=array(array('id'=>11,'fit'=>'contain','fit_background'=>'white'),array('id'=>12,'fit'=>'cover','fit_background'=>'black'));PPG_Admin::save(10440);
+test($GLOBALS['meta'][10440]['_ppg_slides'][0]['fit_background']==='white','authorized save persists white');
+test($GLOBALS['meta'][10440]['_ppg_slides'][1]['fit_background']==='black','cover preserves inactive preference');
 echo "PASS: $count assertions\n";

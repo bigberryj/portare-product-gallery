@@ -55,6 +55,8 @@ class PPG_Admin {
         if ($row['id'] && $row['id']===$featured) { echo '<p class="description">Featured image: the product description takes precedence over this field.</p>'; }
         echo '<label class="ppg-framing">Image display ';
         self::select($prefix.'[fit]',$row['fit']??'cover',array('cover'=>'Fill frame / crop','contain'=>'Fit whole image'));
+        echo '</label><label class="ppg-framing ppg-fit-background"'.(($row['fit']??'cover')==='contain'?'':' hidden').'>Fit background ';
+        self::select($prefix.'[fit_background]',$row['fit_background']??'blur',array('blur'=>'Blurred image','white'=>'White','black'=>'Black'));
         echo '</label><p class="description">Fill frame uses the focus and zoom below. Fit whole image centers the entire image without cropping; focus and zoom are retained for switching back.</p>';
         foreach(array('x'=>array('Horizontal focus (%)',0,100),'y'=>array('Vertical focus (%)',0,100),'zoom'=>array('Zoom (%)',100,200)) as $key=>$spec) {
             echo '<label class="ppg-framing">'.esc_html($spec[0]).' <input type="number" min="'.esc_attr($spec[1]).'" max="'.esc_attr($spec[2]).'" name="'.esc_attr($prefix.'['.$key.']').'" value="'.esc_attr($row[$key]).'"></label>';

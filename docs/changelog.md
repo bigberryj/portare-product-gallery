@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4 — Per-image fit backgrounds, 2026-12-07
+- Added Fit background: Blurred image (backward-compatible default), White or Black, shown only when Fit whole image is selected.
+- Store the allowlisted preference with each image; retain it through reorder/save/reload and crop-mode round trips.
+- Solid colors fill unused frame space without creating a blurred duplicate. All three choices use the same sharp, uncropped foreground and paired slide transitions.
+- No bulk metadata rewrite, media processing, template changes or global appearance changes.
+
 ## 0.5.3 — Blurred fit backdrop, 2026-12-07
 - Fit whole image now fills unused frame space with an enlarged, blurred duplicate behind the unchanged sharp foreground.
 - Initial PHP output includes the decorative backdrop for no-JS/first paint; replacement slides group sharp image and backdrop for coherent transitions.

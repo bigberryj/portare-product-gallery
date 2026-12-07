@@ -1,4 +1,4 @@
-# Storage schema — Portare Product Gallery 0.5.3
+# Storage schema — Portare Product Gallery 0.5.4
 
 0.5.3 is rendering-only: the existing `fit=contain` choice enables a decorative blurred backdrop. No stored fields, table columns, indexes, relationships, cascade behavior or seed data change; no migration is needed.
 
@@ -34,9 +34,11 @@ Ordered list, up to 100 rows, normalized and deduplicated by positive image atta
 
 ```php
 [
-  ['id' => 123, 'description' => '<p>Rich paragraph</p>', 'x' => 50, 'y' => 50, 'zoom' => 100, 'fit' => 'cover'],
+  ['id' => 123, 'description' => '<p>Rich paragraph</p>', 'x' => 50, 'y' => 50, 'zoom' => 100, 'fit' => 'cover', 'fit_background' => 'blur'],
 ]
 ```
+
+`fit_background` is a strict enum: `blur` (default), `white`, `black`. Missing or invalid values normalize to blur on read, preserving the previous fitted appearance without rewriting existing rows. It is saved on the product image row, including featured/new rows, through the existing nonce/capability-checked product save. Crop mode ignores it visually but retains the saved preference. No new tables, columns, indexes, foreign keys or relationship/cascade changes. See `migrations/0.5.4-fit-background.md` for forward/reverse compatibility.
 
 `fit` is strictly `cover` (Fill frame / crop, the legacy default) or `contain` (Fit whole image). Missing/invalid values normalize to cover on read; no activation or bulk data rewrite occurs. Fit belongs to the product's image row, including the featured image, not to the shared attachment. Contain centers the entire image and visually bypasses focus/zoom without deleting their saved values. New and reordered rows retain their own fit. See `migrations/0.5.2-image-fit.php` for the explicit forward/reverse staging-only Dolly exception. No core table columns, indexes, FKs or cascade behavior change.
 
